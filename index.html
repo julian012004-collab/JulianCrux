@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biciparqueadero USTA</title>
+
+<style>
+
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: #f4f6f8;
+  transition: 0.3s;
+}
+
+h1 {
+  background: #1e4fa1;
+  color: white;
+  text-align: center;
+  padding: 15px;
+  margin: 0;
+}
+
+.container {
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+  transition: 0.3s;
+}
+
+button {
+  padding: 8px 12px;
+  margin: 10px 5px 10px 0;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #1e4fa1;
+  color: white;
+}
+
+.progress {
+  width: 100%;
+  height: 14px;
+  background: #ddd;
+  border-radius: 10px;
+  margin: 10px 0;
+  position: relative;
+}
+
+.bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 10px;
+  transition: 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+/* CUADROS */
+.puesto {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: green;
+}
+
+.puesto.ocupado {
+  background: red;
+}
+
+/* GRID */
+.grid-bici {
+  display: grid;
+  grid-template-columns: repeat(10, 18px);
+  gap: 6px;
+  justify-content: center;
+}
+
+.grid-scooter {
+  display: grid;
+  grid-template-columns: repeat(6, 16px);
+  gap: 6px;
+  justify-content: center;
+}
+
+/* ALERTA */
+.alerta {
+  font-weight: bold;
+  text-align: center;
+  margin-top: 10px;
+}
+
+/* DARK MODE */
+.dark {
+  background: #121212;
+  color: white;
+}
+
+.dark .card {
+  background: #1e1e1e;
+}
+
+.dark .progress {
+  background: #444;
+}
+
+.dark button {
+  background: #2e6eff;
+}
+
+.toggle {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  background: white;
+  color: black;
+  border-radius: 50%;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.dark .toggle {
+  background: #333;
+  color: white;
+}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .puesto{
+    width: 14px;
+    height: 14px;
+  }
+
+  .grid-bici{
+    grid-template-columns: repeat(10, 14px);
+  }
+
+  .grid-scooter{
+    grid-template-columns: repeat(6, 12px);
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Biciparqueadero Edificio Santo Domingo – USTA</h1>
+
+<div class="toggle" onclick="toggleDark()">🌙</div>
+
+<div class="container">
+
+<!-- 🚲 BICICLETAS -->
+<div class="card">
+<h2>🚲 Bicicletas</h2>
+
+<p>Capacidad: <span id="capB">40</span></p>
+<p>Ocupadas: <span id="ocuB">0</span></p>
+<p>Disponibles: <span id="disB">40</span></p>
+
+<div class="progress">
+  <div class="bar" id="barB">0%</div>
+</div>
+
+<button onclick="entraBici()">+ Entra</button>
+<button onclick="saleBici()">- Sale</button>
+<button onclick="toggleSimulacion()">Simulación ON/OFF</button>
+
+<p id="estadoSim"><b>Simulación: DETENIDA</b></p>
+<p id="alertaB" class="alerta"></p>
+
+<div class="grid-bici" id="gridB"></div>
+</div>
+
+<!-- 🛴 PATINETAS -->
+<div class="card">
+<h2>🛴 Patinetas eléctricas</h2>
+
+<p>Capacidad: <span id="capS">6</span></p>
+<p>Ocupadas: <span id="ocuS">0</span></p>
+<p>Disponibles: <span id="disS">6</span></p>
+
+<div class="progress">
+  <div class="bar" id="barS">0%</div>
+</div>
+
+<button onclick="entraScooter()">+ Entra</button>
+<button onclick="saleScooter()">- Sale</button>
+
+<p id="alertaS" class="alerta"></p>
+
+<div class="grid-scooter" id="gridS"></div>
+</div>
+
+</div>
+
+<script>
+
+// 🔊 SONIDO
+function sonidoAlerta(){
+  let ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let osc = ctx.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(800, ctx.currentTime);
+  osc.connect(ctx.destination);
+  osc.start();
+  setTimeout(() => osc.stop(), 300);
+}
+
+// VARIABLES
+let capB = 40, ocuB = 0;
+let capS = 6, ocuS = 0;
+
+// GRID
+const gridB = document.getElementById("gridB");
+const gridS = document.getElementById("gridS");
+
+for(let i=0;i<capB;i++){
+  let d = document.createElement("div");
+  d.classList.add("puesto");
+  gridB.appendChild(d);
+}
+
+for(let i=0;i<capS;i++){
+  let d = document.createElement("div");
+  d.classList.add("puesto");
+  gridS.appendChild(d);
+}
+
+// COLOR BARRA
+function colorBarra(p){
+  if(p < 50) return "green";
+  if(p < 80) return "orange";
+  return "red";
+}
+
+// ACTUALIZAR
+function actualizar(){
+
+  document.getElementById("ocuB").innerText = ocuB;
+  document.getElementById("disB").innerText = capB - ocuB;
+
+  document.getElementById("ocuS").innerText = ocuS;
+  document.getElementById("disS").innerText = capS - ocuS;
+
+  // BICIS
+  let porcB = Math.round((ocuB/capB)*100);
+  let barB = document.getElementById("barB");
+  barB.style.width = porcB + "%";
+  barB.style.background = colorBarra(porcB);
+  barB.innerText = porcB + "%";
+
+  // SCOOTERS
+  let porcS = Math.round((ocuS/capS)*100);
+  let barS = document.getElementById("barS");
+  barS.style.width = porcS + "%";
+  barS.style.background = colorBarra(porcS);
+  barS.innerText = porcS + "%";
+
+  // ALERTAS + SONIDO
+  let alertaB = document.getElementById("alertaB");
+  if(ocuB === capB){
+    alertaB.innerText = "🚨 PARQUEADERO LLENO";
+    alertaB.style.color = "red";
+    sonidoAlerta();
+  } else {
+    alertaB.innerText = "";
+  }
+
+  let alertaS = document.getElementById("alertaS");
+  if(ocuS === capS){
+    alertaS.innerText = "🚨 ZONA PATINETAS LLENA";
+    alertaS.style.color = "red";
+    sonidoAlerta();
+  } else {
+    alertaS.innerText = "";
+  }
+
+  // PINTAR
+  [...gridB.children].forEach((c,i)=>c.classList.toggle("ocupado", i<ocuB));
+  [...gridS.children].forEach((c,i)=>c.classList.toggle("ocupado", i<ocuS));
+}
+
+// BOTONES
+function entraBici(){ if(ocuB<capB) ocuB++; actualizar(); }
+function saleBici(){ if(ocuB>0) ocuB--; actualizar(); }
+
+function entraScooter(){ if(ocuS<capS) ocuS++; actualizar(); }
+function saleScooter(){ if(ocuS>0) ocuS--; actualizar(); }
+
+// DARK MODE
+function toggleDark(){
+  document.body.classList.toggle("dark");
+}
+
+// SIMULACIÓN
+let simulacionActiva=false, intervalo;
+
+function toggleSimulacion(){
+
+  let estado = document.getElementById("estadoSim");
+
+  if(simulacionActiva){
+    clearInterval(intervalo);
+    simulacionActiva=false;
+    estado.innerText="Simulación: DETENIDA";
+    estado.style.color="red";
+  } else {
+    simulacionActiva=true;
+    estado.innerText="Simulación: ACTIVA";
+    estado.style.color="green";
+
+    intervalo=setInterval(()=>{
+
+      let r=Math.random();
+
+      if(r<0.5 && ocuB<capB) ocuB++;
+      else if(r<0.8 && ocuB>0) ocuB--;
+      else if(r<0.9 && ocuS<capS) ocuS++;
+      else if(ocuS>0) ocuS--;
+
+      actualizar();
+
+    },1500);
+  }
+}
+
+// INIT
+actualizar();
+
+</script>
+
+</body>
+</html>
